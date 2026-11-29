@@ -21,6 +21,16 @@ let timerButton;
 let peopleUpdateId = 0;
 let peopleUpdateTimer = 0;
 let peopleOnReady = false;
+// The live shells relay host actions between tabs of this preview.
+const meetingUpdates = typeof BroadcastChannel === 'function'
+  ? new BroadcastChannel(`waiting-room-preview:${new URL('.', location.href).pathname}`)
+  : null;
+let pendingMeetingStart;
+meetingUpdates?.addEventListener('message', ({data}) => {
+  if (role !== 'guest' || data?.type !== 'meeting-started' || typeof data.docGUID !== 'string') return;
+  if (подготовка || !окно.contentDocument?.documentElement.dataset.prototypeReady) pendingMeetingStart = data;
+  else окно.contentWindow?.postMessage(data, location.origin);
+});
 
 function cancelPeopleUpdate() {
   peopleUpdateId++;
@@ -101,6 +111,7 @@ function запомнить() {
 function openStep(index) {
   cancelPeopleUpdate();
   peopleOnReady = false;
+  pendingMeetingStart = undefined;
   step = index;
   timerAvailable = false;
   updateTimerButton();
@@ -108,7 +119,7 @@ function openStep(index) {
   openAgendaOnReady = false;
   const {id, variant, steps} = branches[role];
   const args = 'variant:' + variant + ';step:' + steps[index].вход + ';fill:max';
-  подготовитьОкно('frame.html?v=9b7dfb548f38&' + new URLSearchParams({people, role, agenda, camera, audience, background: background ? '1' : '0', files: files ? '1' : '0', id, args}));
+  подготовитьОкно('frame.html?v=7a446a36c38a&' + new URLSearchParams({people, role, agenda, camera, audience, background: background ? '1' : '0', files: files ? '1' : '0', id, args}));
   запомнить();
 }
 
@@ -237,6 +248,11 @@ function syncStep() {
 
 window.addEventListener('message', event => {
   if (event.source !== окно.contentWindow || event.origin !== location.origin) return;
+  if (event.data?.type === 'meeting-started') {
+    if (role === 'employee' && !подготовка && !ошибкаПерехода && окно.contentDocument?.documentElement.dataset.prototypeReady &&
+        typeof event.data.docGUID === 'string') meetingUpdates?.postMessage(event.data);
+    return;
+  }
   if (event.data?.type === 'meeting-people-applied') {
     if (event.data.request !== peopleUpdateId) return;
     clearTimeout(peopleUpdateTimer);
@@ -250,6 +266,10 @@ window.addEventListener('message', event => {
     return;
   }
   if (event.data?.type !== 'prototype-frame-ready') return;
+  if (role === 'guest' && pendingMeetingStart) {
+    окно.contentWindow.postMessage(pendingMeetingStart, location.origin);
+    pendingMeetingStart = undefined;
+  }
   if (peopleOnReady) changePeople(peopleOptions.indexOf(people));
   sendAgenda(openAgendaOnReady);
   sendCamera();
