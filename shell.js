@@ -119,7 +119,7 @@ function openStep(index) {
   openAgendaOnReady = false;
   const {id, variant, steps} = branches[role];
   const args = 'variant:' + variant + ';step:' + steps[index].вход + ';fill:max';
-  подготовитьОкно('frame.html?v=7f3a3c164527&' + new URLSearchParams({people, role, agenda, camera, audience, background: background ? '1' : '0', files: files ? '1' : '0', id, args}));
+  подготовитьОкно('frame.html?v=5a95265993ae&' + new URLSearchParams({people, role, agenda, camera, audience, background: background ? '1' : '0', files: files ? '1' : '0', id, args}));
   запомнить();
 }
 
